@@ -26,6 +26,7 @@ from shop.views import YooKassaWebhookView
 from courses.views import SchoolViewSet, TeacherViewSet, LandingPageAPIView
 from courses.file_access import CourseFileView
 from users.views import LoginView, RefreshView, VerifyView
+from programme_documents import views as genesis_views
 
 schema_view = get_schema_view(
    openapi.Info(title="Snippets API", default_version='v1', public=True),
@@ -42,6 +43,8 @@ from legal.views import LegalDocumentsView
 urlpatterns = [
     path('api/legal/documents/', LegalDocumentsView.as_view(), name='legal-documents'),
     path('admin/', admin.site.urls),
+    path('api/genesis/admissions/', genesis_views.admissions, name='genesis_admissions'),
+    path('api/genesis/documents/<int:document_id>/', genesis_views.public_document, name='genesis_document'),
     path('api/course-files/<int:pk>/<str:name>', CourseFileView.as_view(), name='course-file-download'),
     path('media/files/<path:filename>', CourseFileView.as_view(), name='legacy-course-file'),
     path('api/token/', LoginView.as_view(), name='token_obtain_pair'),

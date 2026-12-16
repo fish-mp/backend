@@ -1,0 +1,76 @@
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.forms.models import model_to_dict
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from programme_documents.models import DegreeAdmission, ProgrammeAdmission, ProgrammeDocument
+
+
+class GenesisAdmissionsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = get_user_model().objects.create_superuser(
+            email='genesis-test@example.test', password=None,
+        )
+
+    def test_seed_preserves_the_nine_programmes(self):
+        data = self.client.get(reverse('genesis_admissions')).json()
+        self.assertEqual(len(data['programmes']), 9)
+        self.assertEqual(len(data['levels']), 3)
+        economics = data['programmes']['38.03.01']
+        self.assertEqual(economics['forms']['correspondence'], {
+            'months': 54, 'semesterTuition': 83500,
+        })
+        self.assertEqual(economics['minimum']['ru'], 'Минимум — 45 баллов по каждому предмету.')
+        for code, fee in {'5.2.3': 171600, '1.2.1': 95000, '5.1.2': 79000}.items():
+            postgraduate = data['programmes'][code]['forms']
+            self.assertEqual(postgraduate['part_time'], postgraduate['full_time'])
+            self.assertEqual(postgraduate['correspondence'], {'months': 48, 'semesterTuition': fee})
+        for programme in data['programmes'].values():
+            fees = programme['forms']
+            self.assertGreaterEqual(2 * fees['correspondence']['semesterTuition'], fees['full_time']['semesterTuition'])
+
+    def test_admin_changes_only_the_selected_programme(self):
+        self.client.force_login(self.admin)
+        programme = ProgrammeAdmission.objects.get(programme='38.03.01')
+        url = reverse('admin:programme_documents_programmeadmission_change', args=[programme.pk])
+        form = {key: value for key, value in model_to_dict(programme).items() if value is not None}
+        form.update(correspondence_fee=86000, budget=12, exams_ru='Новые условия приёма')
+        self.assertEqual(self.client.post(url, form).status_code, 302)
+
+        data = self.client.get(reverse('genesis_admissions')).json()['programmes']
+        self.assertEqual(data['38.03.01']['forms']['correspondence']['semesterTuition'], 86000)
+        self.assertEqual(data['38.03.01']['budget'], 12)
+        self.assertEqual(data['38.03.01']['exams']['ru'], 'Новые условия приёма')
+        self.assertEqual(data['09.03.01']['forms']['correspondence']['semesterTuition'], 90000)
+
+    def test_expired_discount_hides_amount_but_keeps_grant(self):
+        DegreeAdmission.objects.filter(degree='bachelor').update(
+            discount_deadline=timezone.localdate() - timedelta(days=1),
+            grant_ru='Грант по итогам конкурса',
+        )
+        data = self.client.get(reverse('genesis_admissions')).json()['levels']['bachelor']
+        self.assertEqual(data['discount'], 0)
+        self.assertEqual(data['grant']['ru'], 'Грант по итогам конкурса')
+
+    def test_only_enabled_pdf_can_be_downloaded_from_site(self):
+        pdf = b'%PDF-1.4\n'
+        document = ProgrammeDocument.objects.create(
+            programme='38.03.01', kind=ProgrammeDocument.Kind.STANDARD,
+            filename='standard.pdf', pdf=pdf,
+        )
+        url = reverse('genesis_document', args=[document.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        data = self.client.get(reverse('genesis_admissions')).json()['documents']
+        self.assertNotIn('38.03.01', data)
+
+        document.is_public = True
+        document.save(update_fields=['is_public'])
+        data = self.client.get(reverse('genesis_admissions')).json()['documents']
+        self.assertEqual(data['38.03.01'], [{'kind': 'standard', 'path': url}])
+        response = self.client.get(url)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertEqual(b''.join(response.streaming_content), pdf)

@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'events.apps.EventsConfig',
     'news.apps.NewsConfig',
     'courses.apps.CoursesConfig',
+    'programme_documents.apps.ProgrammeDocumentsConfig',
     "shop.apps.ShopConfig",
     # Plugins
     "rest_framework",
