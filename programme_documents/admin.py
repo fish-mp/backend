@@ -112,7 +112,7 @@ class DegreeAdmissionAdmin(ModelAdmin):
     list_display = ('degree', 'discount', 'discount_deadline')
     fieldsets = (
         (None, {'fields': ('degree',)}),
-        ('Скидка', {'fields': (
+        ('Стоимость при ранней оплате', {'fields': (
             'discount', 'discount_deadline', 'discount_deadline_ru', 'discount_deadline_en',
             'discount_full_time', 'discount_part_time', 'discount_correspondence',
         )}),

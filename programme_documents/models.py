@@ -77,7 +77,7 @@ class ProgrammeAdmission(models.Model):
     correspondence_fee = models.PositiveIntegerField('Заочная · рублей за семестр', blank=True, null=True)
     correspondence_months = models.PositiveIntegerField('Заочная · срок в месяцах', blank=True, null=True)
     budget = models.PositiveIntegerField('Бюджетные места')
-    paid = models.PositiveIntegerField('Платные места')
+    paid = models.PositiveIntegerField('Платные места', blank=True, null=True)
     exams_ru = models.TextField('Вступительные испытания · RU')
     exams_en = models.TextField('Вступительные испытания · EN', blank=True)
     minimum_ru = models.TextField('Минимальные баллы · RU', blank=True)
@@ -114,19 +114,19 @@ class ProgrammeAdmission(models.Model):
 
 class DegreeAdmission(models.Model):
     degree = models.CharField('Уровень обучения', max_length=12, choices=Degree, unique=True)
-    discount = models.PositiveIntegerField('Размер скидки, ₽', default=0)
-    discount_deadline = models.DateField('Дата окончания скидки', blank=True, null=True)
+    discount = models.PositiveIntegerField('Стоимость при ранней оплате, ₽ в год', default=0)
+    discount_deadline = models.DateField('Последний день ранней оплаты', blank=True, null=True)
     discount_deadline_ru = models.CharField('Подпись срока без даты · RU', max_length=100, blank=True)
     discount_deadline_en = models.CharField('Подпись срока без даты · EN', max_length=100, blank=True)
-    discount_full_time = models.BooleanField('Скидка для очной формы', default=True)
-    discount_part_time = models.BooleanField('Скидка для очно-заочной формы', default=True)
-    discount_correspondence = models.BooleanField('Скидка для заочной формы', default=True)
+    discount_full_time = models.BooleanField('Ранняя оплата для очной формы', default=True)
+    discount_part_time = models.BooleanField('Ранняя оплата для очно-заочной формы', default=True)
+    discount_correspondence = models.BooleanField('Ранняя оплата для заочной формы', default=True)
     grant_ru = models.TextField('Текст о грантовом обучении · RU', blank=True)
     grant_en = models.TextField('Текст о грантовом обучении · EN', blank=True)
 
     class Meta:
-        verbose_name = 'Скидка и грант по уровню обучения'
-        verbose_name_plural = 'Скидки и гранты по уровням обучения'
+        verbose_name = 'Ранняя оплата и грант по уровню обучения'
+        verbose_name_plural = 'Ранняя оплата и гранты по уровням обучения'
         ordering = ['degree']
 
     def __str__(self):
